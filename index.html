@@ -559,6 +559,20 @@
         .gallery-item[data-loaded="false"] {
             background: linear-gradient(135deg, rgba(249, 115, 22, 0.1), rgba(251, 191, 36, 0.1));
         }
+        
+        /* Media Loading Error State */
+        .media-error {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            background: rgba(249, 115, 22, 0.1);
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-align: center;
+            padding: 20px;
+        }
     </style>
 </head>
 <body>
@@ -616,7 +630,7 @@
     </footer>
     
     <script>
-        // Gallery Media Data
+        // Gallery Media Data - Placeholder content until Google Photos integration
         const galleryMedia = [
             {
                 type: 'image',
@@ -685,20 +699,27 @@
         const videoOverlay = document.getElementById('videoOverlay');
         const unmuteHint = document.getElementById('unmuteHint');
         
-        // Auto-play hero video on load
+        // Auto-play hero video on load with error handling
         window.addEventListener('load', () => {
             heroVideo.play().catch(err => {
                 console.log('Auto-play prevented:', err);
+                // Show overlay if autoplay fails
+                videoOverlay.classList.remove('hidden');
             });
         });
         
         // Video overlay click handler
         videoOverlay.addEventListener('click', () => {
+            if (heroVideo.paused) {
+                heroVideo.play().catch(err => {
+                    console.error('Error playing video:', err);
+                });
+            }
             if (heroVideo.muted) {
                 heroVideo.muted = false;
                 unmuteHint.classList.add('hidden');
-                videoOverlay.classList.add('hidden');
             }
+            videoOverlay.classList.add('hidden');
         });
         
         // Show overlay again if user pauses
@@ -712,6 +733,13 @@
             if (!heroVideo.muted) {
                 videoOverlay.classList.add('hidden');
             }
+        });
+        
+        // Handle video loading errors
+        heroVideo.addEventListener('error', (e) => {
+            console.error('Hero video loading error:', e);
+            const container = document.getElementById('heroVideoContainer');
+            container.innerHTML = '<div class="media-error">שגיאה בטעינת הסרטון. נסו לרענן את הדף.</div>';
         });
         
         // Gallery Generation
@@ -734,12 +762,18 @@
                 video.src = media.thumb;
                 video.muted = true;
                 video.playsInline = true;
+                video.addEventListener('error', () => {
+                    item.innerHTML = '<div class="media-error">שגיאה בטעינת וידאו</div>';
+                });
                 item.appendChild(video);
             } else {
                 const img = document.createElement('img');
                 img.src = media.thumb;
                 img.alt = `תמונה ${index + 1} מערב הניגונים`;
                 img.loading = 'lazy';
+                img.addEventListener('error', () => {
+                    item.innerHTML = '<div class="media-error">שגיאה בטעינת תמונה</div>';
+                });
                 item.appendChild(img);
             }
             
@@ -747,46 +781,3 @@
             
             return item;
         }
-        
-        // Populate gallery
-        galleryMedia.forEach((media, index) => {
-            const item = createGalleryItem(media, index);
-            galleryGrid.appendChild(item);
-        });
-        
-        // Lazy loading observer
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    const item = entry.target;
-                    item.setAttribute('data-loaded', 'true');
-                    observer.unobserve(item);
-                }
-            });
-        }, {
-            rootMargin: '50px'
-        });
-        
-        document.querySelectorAll('.gallery-item').forEach(item => {
-            observer.observe(item);
-        });
-        
-        // Lightbox Functionality
-        const lightbox = document.getElementById('lightbox');
-        const lightboxContent = document.getElementById('lightboxContent');
-        const lightboxClose = document.getElementById('lightboxClose');
-        const lightboxPrev = document.getElementById('lightboxPrev');
-        const lightboxNext = document.getElementById('lightboxNext');
-        const lightboxCounter = document.getElementById('lightboxCounter');
-        
-        let currentIndex = 0;
-        
-        function openLightbox(index) {
-            currentIndex = index;
-            updateLightbox();
-            lightbox.classList.add('active');
-            document.body.style.overflow = 'hidden';
-        }
-        
-        function closeLightbox() {
-            lightbox.classList.remove('active');
